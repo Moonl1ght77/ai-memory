@@ -1,10 +1,11 @@
 // 上下文提醒（UserPromptSubmit hook）：读本会话 transcript 最后一条主对话 assistant 的 usage，
 // 上下文用量过线就往这一轮注入提醒，让 Claude 按全局规则 9 收工存档、交接、换新对话。
 // 母版：E:\AI-Memory\vault\30-工作流\全局配置模板\hooks\context-guard.mjs，本机装到 ~/.claude/hooks/。
-// 阈值：环境变量 CONTEXT_GUARD_TOKENS，默认 280000（家用机窗口 40 万的七成，自动压缩在 92%）。
+// 阈值：环境变量 CONTEXT_GUARD_TOKENS，默认 450000（规则 9 上限 50 万前留收尾余量；
+// 前提是 settings.json 的 autoCompactWindow = 1000000，即 /autocompact 1000000）。
 import { openSync, readSync, fstatSync, closeSync } from 'node:fs';
 
-const LIMIT = Number(process.env.CONTEXT_GUARD_TOKENS) || 280000;
+const LIMIT = Number(process.env.CONTEXT_GUARD_TOKENS) || 450000;
 
 export function contextTokens(text) {
   const lines = text.split('\n');
