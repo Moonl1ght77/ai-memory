@@ -19,5 +19,5 @@
 15. 执行边界：在已有授权范围内连续完成常规操作；生产、真实数据改写、对外发布及超范围操作如无明确授权先确认。本地测试先确认目标与隔离情况，不自行假定安全；已授权事项不重复确认。
 
 16. 本地预览：给 Joe 看的本地页面或原型，在项目根目录放一键启动脚本（已在运行就直接打开，没运行就启动后打开）并建桌面快捷方式；只需查看的成果优先发布成 claude.ai 私有页面，给固定网址。
-17. ECC 底座（Joe 12-16 定）：工程流程、子代理、钩子和 `~/.claude/rules/ecc/` 用 ECC 插件（`ecc@ecc`，源码 `E:\Tools\ECC`）；superpowers 已停用。ECC 规则和本文件冲突时以本文件为准：测试按第 8 条按风险选（不强求 80% 覆盖率），代码风格沿用仓库约定（不强求不可变写法）。
+17. ECC 底座（Joe 12-16 定）：工程流程、子代理、钩子和 `~/.claude/rules/ecc/` 用 ECC 插件（`ecc@ecc`，源码 `E:\Tools\ECC`）；superpowers 已停用。自动注入只留 `rules/ecc/common/security.md`，其余 9 个在 `~/.claude/rules-停用/`（12-19 停），要用时调 ECC 对应技能。
 18. 浏览器（Joe 12-19 定）：浏览器自动化默认用 ego-browser（ego lite，https://lite.ego.app/zh-cn），开工先跑 `ego-browser skill` 按指南操作；内置浏览器、Claude in Chrome、Playwright 只在 ego 不可用或 Joe 点名时用，项目自带的 Playwright 测试脚本照旧。
