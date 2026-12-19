@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI 伴生工作台</title>
+<meta name="claude:search" content="个人 AI 伴生工作台：七个工作流分栏的提示词与口令速查卡，带搜索、折叠卡片、填空模板和一键复制。深色仪表盘风格，适合放在屏幕侧边的窄窗里。也叫话术卡、Prompt Cockpit、Sidekick Workspace。">
+<style>
+:root{color-scheme:dark;--bg:#0c0e11;--panel:#151a1f;--line:#242b33;--ink:#e6ebee;--mute:#8b959d;--faint:#5d666e;--acc:#7ff0b4;--acc-ink:#06210f}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:150px}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "Segoe UI","PingFang SC","Microsoft YaHei UI","Microsoft YaHei",system-ui,sans-serif;overflow-x:clip}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 12px 0}
+.wrap{max-width:1100px;margin:0 auto}
+.top{display:flex;align-items:center;gap:10px}
+h1{font-size:17px;margin:0;font-weight:700;white-space:nowrap}
+#count{color:var(--mute);font-size:13px;margin-left:auto;white-space:nowrap}
+.sbox{position:relative;margin:8px 0}
+#q{width:100%;height:42px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-size:16px;font-family:inherit;padding:0 64px 0 12px}
+#q:focus{outline:2px solid var(--acc);outline-offset:-1px}
+.kbd{position:absolute;right:10px;top:11px;font-size:12px;color:var(--faint);border:1px solid var(--line);border-radius:5px;padding:1px 6px;pointer-events:none}
+nav{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;margin:0 -12px;padding:0 12px 8px}
+nav::-webkit-scrollbar{display:none}
+nav button{flex:none;height:36px;padding:0 12px;border-radius:18px;border:1px solid var(--line);background:none;color:var(--mute);font-size:14px;font-family:inherit;cursor:pointer;white-space:nowrap}
+nav button[aria-selected=true]{background:var(--acc);color:var(--acc-ink);border-color:var(--acc);font-weight:600}
+nav button i{font-style:normal;opacity:.7;margin-left:4px;font-size:12px}
+main{padding:12px;max-width:1100px;margin:0 auto;display:grid;gap:8px}
+@media(min-width:900px){main{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px}
+.card.open{border-color:#33404b}
+.head{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:10px 10px 10px 12px}
+.tog{all:unset;cursor:pointer;display:block;border-radius:6px}
+.tog:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.t{display:block;font-weight:600;font-size:15px;line-height:1.35}
+.t .tab{font-weight:400;font-size:12px;color:var(--acc);margin-right:6px}
+.t .tpl{font-weight:400;font-size:11px;color:var(--mute);border:1px solid var(--line);border-radius:4px;padding:0 4px;margin-left:6px;vertical-align:1px}
+.w{display:block;color:var(--acc);opacity:.85;font-size:13px;margin-top:2px}
+.copy{height:36px;min-width:64px;padding:0 12px;border-radius:8px;border:1px solid var(--acc);background:none;color:var(--acc);font-size:14px;font-family:inherit;cursor:pointer;white-space:nowrap}
+.copy:hover{background:var(--acc);color:var(--acc-ink)}
+.body{padding:0 12px 12px}
+.vars{display:grid;gap:6px;margin-bottom:8px}
+.vars label{font-size:12px;color:var(--mute)}
+.vars input,.vars textarea{display:block;width:100%;margin-top:2px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:16px;font-family:inherit;padding:8px 10px}
+.vars textarea{min-height:72px;resize:vertical}
+pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.6;font-family:inherit;color:#cfd7dc;background:var(--bg);border-radius:8px;padding:10px}
+.src{display:block;margin-top:8px;font-size:12px;color:var(--faint)}
+.empty{color:var(--mute);text-align:center;padding:40px 0}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);opacity:0;background:var(--acc);color:var(--acc-ink);font-weight:600;padding:8px 18px;border-radius:20px;transition:.2s;pointer-events:none;z-index:9}
+#toast.on{opacity:1;transform:translateX(-50%)}
+#fallback{position:fixed;inset:auto 12px 70px;z-index:8;display:none;background:var(--panel);border:1px solid var(--acc);border-radius:10px;padding:10px}
+#fallback textarea{width:100%;height:120px;background:var(--bg);color:var(--ink);border:0;font-size:14px;font-family:inherit}
+#fallback p{margin:0 0 6px;font-size:13px;color:var(--acc)}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="top"><h1>AI 伴生工作台</h1><span id="count"></span></div>
+  <div class="sbox"><input id="q" type="search" placeholder="搜索口令、术语、场景（中英文均可）" autocomplete="off" aria-label="搜索"><span class="kbd">Ctrl K</span></div>
+  <nav id="tabs" role="tablist"></nav>
+</div></header>
+<main id="list" aria-live="polite"></main>
+<div id="fallback"><p>浏览器拦了自动复制：内容已全选，按 Ctrl+C 复制，点外面关闭。</p><textarea id="fbtext" readonly></textarea></div>
+<div id="toast">已复制</div>
+
+<script>
+/* ===================== 数据区（只改这里，不动下面的排版代码） =====================
+ * TABS：顶部 7 个分栏，id 给数据用，name 显示在界面上。
+ * ENTRIES：每条一张卡片，字段：
+ *   tab   —— 属于哪个分栏（TABS 里的 id）
+ *   title —— 卡片标题
+ *   when  —— 「何时使用」一句话（只显示，不会被复制）
+ *   body  —— 复制出去的纯净正文；模板卡用 {{变量名}} 占位
+ *   vars  —— 可选，模板卡的填空框：[{k:'变量名', ph:'提示', long:true 多行}]
+ *   src   —— 出处小角标（只显示，不会被复制）
+ *   tags  —— 可选，额外搜索关键词（中英文都行）
+ * 写 Windows 路径时反斜杠要写两个：E:\\AI-Memory
+ * ============================================================================== */
+const TABS = [
+  {id:'work',  name:'常规工作'},
+  {id:'new',   name:'新建项目'},
+  {id:'qa',    name:'检测验收'},
+  {id:'auto',  name:'自动化'},
+  {id:'night', name:'睡前部署'},
+  {id:'terms', name:'专业词库'},
+  {id:'team',  name:'技能与团队'},
+];
+
+const ENTRIES = [
+  /* ---------- 常规工作 ---------- */
+  {tab:'work', title:'项目开工', when:'每天进项目第一句话，让 AI 按记忆库接上进度',
+   vars:[{k:'项目名', ph:'老街超市 / Lorenzo / 耶稣陶瓷灯独立站'}],
+   body:`开工：{{项目名}}。按 E:\\AI-Memory\\vault\\INDEX.md 路由：先 git pull 记忆库（我已双击「同步记忆」就跳过），读这个项目的「当前进度」和「项目地图」，想法收件箱有本项目条目就提一句条数。然后用 5 行以内告诉我：做到哪、下一步、卡点，等我说做哪件再动手。`,
+   src:'INDEX.md 第二节「开工」', tags:'开工 进项目 start'},
+  {tab:'work', title:'大白话翻译器（/prompt-translator）', when:'词穷、只说得出感觉时，先把大白话翻成行家术语和带验收的提示词',
+   vars:[{k:'大白话', ph:'例：这个按钮点起来没感觉，像是卡了一下', long:true}],
+   body:`/prompt-translator {{大白话}}`,
+   src:'本机技能 ~\\.claude\\skills\\prompt-translator（12-19 自写，公司机未装）', tags:'翻译器 词穷 reframe sharpen 磨尖'},
+  {tab:'work', title:'动手前复述对齐（In Your Own Words）', when:'需求有点模糊、或改动较大，怕 AI 理解偏了再动手',
+   body:`先别改任何文件。用你自己的话复述：
+1. 我要达成的目标是什么；
+2. 你理解的验收标准（Pass / Fail 各一句）；
+3. 你打算改哪些文件、哪些明确不动；
+4. 你不确定、需要我拍板的点。
+我回复「对」之后再动手。`,
+   src:'全局 CLAUDE.md 第 4 条；prompt-translator 第二步', tags:'复述 对齐 确认 own words'},
+  {tab:'work', title:'4 要素极短派活', when:'需求已经想清楚，要一屏内把活派给 AI',
+   vars:[{k:'目标',ph:'要达成什么'},{k:'不能动',ph:'哪些旧逻辑/文件不能碰'},{k:'Pass',ph:'怎样算通过'},{k:'Fail',ph:'怎样算不通过'},{k:'实证',ph:'实跑输出 / 测试 / 截图'},{k:'边界',ph:'例：不加新依赖，只改 src/ui'}],
+   body:`【目标】{{目标}}（不能动：{{不能动}}）
+【完成标准】Pass：{{Pass}}；Fail：{{Fail}}
+【必交实证】{{实证}}（手感 / 界面类：并行出 2～3 个可运行原型对比）
+【约束边界】先只读不改，确认方案后再动手；不扩需求范围；{{边界}}`,
+   src:'prompt-translator 执行提示词模板', tags:'派活 四要素 模板 pass fail'},
+  {tab:'work', title:'2～3 原型拍板（开 Worktree）', when:'手感、动效、界面品味这类说不清对错的需求，用对比代替描述',
+   vars:[{k:'需求',ph:'例：开局 3 秒的引导动画'}],
+   body:`这是手感 / 界面类需求：{{需求}}。不要只做一版：
+1. 用 git worktree add 开 2～3 个隔离副本，每个做一个方向明显不同的可运行小原型；
+2. 每个原型给一句差异说明 + 截图或能直接打开的本地页面；
+3. 我挑中一个后再合并回主分支，其余 worktree 删掉。
+不改主分支上的任何文件。`,
+   src:'prompt-translator「必交实证」；Claude Code 并行 worktree 用法', tags:'原型 worktree 对比 拍板 prototype'},
+  {tab:'work', title:'翻车先问假设', when:'AI 修了两次还不对，或结果和预期差很远时',
+   body:`先停手，别急着再改。
+1. 列出刚才方案依赖的所有假设（数据、环境、API 行为、你对我需求的理解）；
+2. 每条标「已验证（附证据）」或「未验证」；
+3. 从未验证里挑最可能错的一条，先用最小实验验证，再决定怎么修。
+同类问题已经第三次出现的话，先说结构上缺了哪一层，再提方案。`,
+   src:'全局 CLAUDE.md 第 2、13 条', tags:'翻车 假设 bug 修不好 debug'},
+  {tab:'work', title:'切窗口一眼接管', when:'切去别的窗口回来，想 10 秒内知道 AI 干到哪了',
+   body:`我刚切回来。5 行以内告诉我：
+1. 现在在做哪一步；
+2. 已完成什么（已验证 / 未验证分开写）；
+3. 卡在哪；
+4. 下一步需要我拍板什么。
+不贴代码，不展开过程。`,
+   src:'全局 CLAUDE.md 第 7 条「重要节点简报」', tags:'接管 进度 汇报 status'},
+  {tab:'work', title:'收工交接（收工检查）', when:'当天收工，确保记忆和代码都推上去、另一台电脑能接着做',
+   body:`收工检查。今天到此为止，执行：
+1. 在 E:\\AI-Memory 执行 git status 和今天的 git log，看记忆库有没有没提交、没推送的改动。
+2. 读 vault\\INDEX.md 路由表，逐个检查"活跃"项目：用项目文件夹的 git log 或文件修改时间，判断今天动没动过。
+3. 今天动过的项目：按三问筛选，只有值得记的新事实或状态变化才更新记忆及"最后更新"日期；缺少事实来源时列出来问我，没有新事实不刷新日期。
+4. 今天动过代码的项目：检查项目仓库本身是否已 commit 并 push（异地同步的项目必须推，不然另一台电脑拉不到）。
+5. 列出 vault\\想法收件箱.md 里「未分配」的想法，问我归哪个项目或删掉；没有就跳过。
+6. 最后在 E:\\AI-Memory 只提交本次实际记忆差异，并检查需要同步的未推送提交，按授权推送。输出【记忆存档回执】；确实没东西可存就输出【本轮无需存档】。
+收尾给我一张表：今天动过的项目 / 记忆已更新？ / 代码已推送？`,
+   src:'30-工作流\\日常口令.md「收工检查」', tags:'收工 交接 handoff 存档'},
+  {tab:'work', title:'收录新文章 / 新提示词（Ingestion SOP）', when:'看到好文章、好提示词想收进本工作台时，先让 AI 调研去重出草案',
+   vars:[{k:'链接或原文',ph:'贴链接，或直接贴整段原文',long:true},{k:'补充要求',ph:'可留空，例：只要游戏手感相关'}],
+   body:`收录新素材到 AI 工作台（Ingestion SOP）。素材：
+{{链接或原文}}
+
+按顺序执行，第 6 步我确认前不改任何文件：
+1. 通读原文：是链接就完整读取正文，读不到明说，不凭标题猜；记下作者、日期、出处。
+2. 调研核实：原文提到的工具、命令、术语，查当前可靠来源确认仍有效，标注核实日期。
+3. 去重比对：读 E:\\AI-Memory\\vault\\30-工作流\\ai-cockpit.html 顶部 ENTRIES 数组逐条比对，相同的标「重复」，相近的标「可并入 XX 卡」。
+4. 剔除废话：纯理念、口号、没法直接复制使用的观点全部删掉，只留可复用的口令、提示词模板、术语。
+5. 出待审草案：按 ENTRIES 格式（tab / title / when / body / src）列出，每条附一句为什么值得收，最多 5 条。
+6. 停下等我确认。确认后再写入 ENTRIES、本地双击自测，然后原地更新 claude.ai 上的工作台页面，并提交推送记忆库。
+补充要求：{{补充要求}}`,
+   src:'本工作台入库流程（12-19 建）', tags:'收录 入库 文章 提示词 ingestion sop 去重'},
+
+  /* ---------- 新建项目 ---------- */
+  {tab:'new', title:'新项目立项建记忆', when:'开一个新游戏 / 新网站 / 新客户单的第一句话',
+   vars:[{k:'项目名',ph:'例：消消乐小游戏'},{k:'类目',ph:'微信小程序 / 游戏 / 独立站 / 电商作图 / 其他'}],
+   body:`这是新项目：{{项目名}}，类目：{{类目}}。按 E:\\AI-Memory\\vault\\30-工作流\\场景口令库.md「新项目流程」执行：
+1. 问清项目文件夹位置；没有就按电脑文件夹规则建（代码 E:\\Projects\\项目名，纯素材 E:\\Studio-Assets\\客户名\\项目名）。
+2. 复制三文件模板到 vault\\20-项目记忆\\<类目>\\<项目名>\\，填好项目地图 / 当前进度 / 踩坑记录。
+3. INDEX 路由表加一行；项目根建 CLAUDE.md 和 AGENTS.md（照项目接入模板）。
+4. 写码前先给我确认三件套：价值链与负责人、能力现状、按业务风险排的缺口。`,
+   src:'30-工作流\\场景口令库.md「新项目流程」；全局第 12 条', tags:'新项目 立项 建档'},
+  {tab:'new', title:'反向采访（一次问一题）', when:'自己也说不清想要什么，让 AI 把隐性标准挖出来',
+   body:`先别写方案，反向采访我：
+- 一次只问一个问题，每题附你的推荐答案和理由，我只回「行 / 不行 / 改成 X」；
+- 重点挖我没说出口的隐性标准：给谁用、什么算失败、哪些绝对不能碰、心里的参考对象、预算和时限；
+- 问到你有九成把握再停，最后汇总成一页需求（目标 / 验收 / 红线 / 待定项）给我确认。`,
+   src:'技能 /grill-with-docs、/interview-me 的用法', tags:'采访 需求 隐性标准 interview grill'},
+  {tab:'new', title:'Start with nothing 裸奔起手', when:'新方向不确定，先看最朴素的版本缺什么，而不是一上来堆规则',
+   vars:[{k:'一句话目标',ph:'例：做一个能玩的三消原型'}],
+   body:`这一轮先裸奔起手：不套模板、不读旧方案、不预设框架。
+目标：{{一句话目标}}
+1. 只用最少上下文，先给最朴素、能跑起来的版本；
+2. 跑完列出你觉得还缺的信息或规则，按影响大小排序；
+3. 我们按实际缺口一条条补，没被证明需要的配置一律不加。`,
+   src:'ponytail 插件「先问要不要存在」+ 12-19 规则瘦身实践', tags:'裸奔 start with nothing 最小 起手 yagni'},
+  {tab:'new', title:'参考原型（reference-prototype）', when:'照参考站 / 配色图做新界面原型，先出样板再做整站',
+   vars:[{k:'项目名',ph:'例：Lorenzo'}],
+   body:`参考原型：{{项目名}}`,
+   src:'技能 reference-prototype；流程见 30-工作流\\日常口令.md「参考原型」', tags:'参考 原型 样板 brief 设计'},
+
+  /* ---------- 检测验收 ---------- */
+  {tab:'qa', title:'防死锁 / 防空真属性测试验收', when:'关卡流程、弹窗队列、联机房间这类"可能卡死"的功能验收时',
+   body:`验收这个功能时别只跑正常路径，补属性测试（property-based testing）：
+1. 活性（liveness）：任意随机操作序列下，玩家总能推进到下一状态或结束；
+2. 无死锁（deadlock freedom）：不存在所有流程都在互相等待、界面一直转圈的状态；
+3. 防空真（vacuously true）：每条断言先统计前提真的被触发过（命中次数 > 0），没触发的断言判 Fail；
+4. 失败时给随机种子和最小复现步骤。
+输出一张表：属性 / 跑了多少次 / 前提命中率 / 结果 / 失败用例。`,
+   src:'属性测试与形式化验证常用概念，见「专业词库」分栏', tags:'死锁 空真 属性测试 liveness deadlock 验收 测试'},
+  {tab:'qa', title:'规则瘦身与盲测消融审计', when:'CLAUDE.md、技能、规则越写越长，怀疑有的规则白占上下文',
+   vars:[{k:'规则文件',ph:'例：~\\.claude\\CLAUDE.md'}],
+   body:`对 {{规则文件}} 做消融审计（ablation）：
+1. 按条或按段临时去掉一项，用同一组 3～5 个代表任务盲测，对比有 / 无这项时的输出；
+2. 只保留去掉后结果明显变差的条目，其余列为可删；
+3. 先只读出报告：规则 / 去掉后的差异 / 建议保留或删除 / 证据。
+我确认前不改任何文件，删的内容挪到停用区，不直接删除。`,
+   src:'12-19 记忆瘦身与 ECC 规则瘦身的做法', tags:'瘦身 消融 盲测 审计 规则 ablation'},
+  {tab:'qa', title:'开发版 Debug 一键抓现场按钮', when:'bug 难复现、每次都要口述现场时，给开发版加一个抓现场入口',
+   body:`在开发版加一个「抓现场」按钮（只在 dev 构建出现，正式包里没有）：
+点一下就把当前现场打包：关键状态变量 JSON、最近 50 条日志、设备和版本号、当前场景 / 关卡、一张截图，复制到剪贴板或存成文件，我直接贴给你。
+验收：Pass = dev 里一键拿到完整现场；正式构建全文搜不到这个按钮和相关代码。Fail = 任一条不满足。`,
+   src:'小游戏调试常用做法（本卡首版拟定）', tags:'debug 抓现场 调试 日志 复现'},
+  {tab:'qa', title:'记忆体检', when:'记忆库很久没整理，或怀疑有过期、写串的内容',
+   body:`记忆体检。按 E:\\AI-Memory\\vault\\30-工作流\\场景口令库.md「记忆体检」执行：
+1. 核对路由表和 20-项目记忆 实际文件夹是否一一对应；
+2. 列出每个活跃项目「当前进度」最后更新日期，超过 30 天的提醒我核实；
+3. 抽查有没有写串项目、堆聊天记录、未标注的猜测；
+4. 检查 git log 正常且已推送到 GitHub；
+5. 按知识库规则修剪失效条目，报我确认后再删；
+6. 用一张表输出结果，先说结论。`,
+   src:'30-工作流\\场景口令库.md「记忆体检」', tags:'体检 记忆 检查'},
+
+  /* ---------- 自动化 ---------- */
+  {tab:'auto', title:'开机同步', when:'换到另一台电脑，开机第一句',
+   body:`开机同步。我刚到这台电脑，执行：
+1. 在 E:\\AI-Memory 执行 git pull，失败要说明原因，不许默默跳过。
+2. 读 vault\\INDEX.md 和各活跃项目的"当前进度.md"，找出最近 3 天有更新的项目。
+3. 这些项目里，本机有对应文件夹且是 git 仓库的，逐个 git pull 拉最新代码；本机没有的项目标注"本机无"。
+4. 按本次接手任务读取 vault\\30-工作流\\已安装工具清单.md 的相关段落，核对本机工具，缺装的提醒我；公司机与家用机的路径、版本分别核对。
+5. 对比 vault\\30-工作流\\全局配置模板\\CLAUDE-全局.md、Codex-全局.md 与本机 ~\\.claude\\CLAUDE.md、~\\.codex\\AGENTS.md：列出差异，本机独有内容先核对并保留，不能静默覆盖。
+6. 开机同步只拉取和汇报，不自行编辑业务文件或安装工具。汇报格式：另一台电脑最近干了什么（按项目一句话）/ 今天建议从哪继续 / 有没有阻塞点。`,
+   src:'30-工作流\\日常口令.md「开机同步」', tags:'开机 同步 异地 sync'},
+  {tab:'auto', title:'双机同步脚本 sync.bat', when:'不想让 AI 动手，自己一键把记忆库和活跃项目拉到最新',
+   body:`双击桌面「同步记忆」（指向 E:\\AI-Memory\\vault\\30-工作流\\脚本\\sync.bat）：
+- 依次 git pull --ff-only：E:\\AI-Memory、E:\\Projects\\old-street-mart、E:\\Projects\\lorenzo、E:\\Projects\\jesus-lithophane；
+- 本机没有的仓库显示 [SKIP]，拉失败显示 [FAIL]，全部成功显示 All synced；
+- 活跃项目变了，只改脚本里 REPOS 那一行（空格分隔）。
+跑过之后开工时告诉 AI「已同步记忆」，它就跳过 git pull。`,
+   src:'30-工作流\\脚本\\sync.bat', tags:'sync 同步 脚本 双机 bat'},
+  {tab:'auto', title:'定时任务 4 步毕业门槛', when:'想把一个手动流程交给定时任务（cron / routine）自动跑之前',
+   body:`把这个流程升级成定时任务前，先过 4 道门槛，任一不过就继续手动：
+1. 手动跑通：同样输入连跑 3 次，结果一致、全程不用我插手；
+2. 客观终点：有可机器判定的成功条件和失败告警（失败要能通知到我，不能静默）；
+3. 安全兜底：只读或可回滚；涉及付费 API 先写死单次和每日费用上限；不碰生产和对外发布；
+4. 试运行：先以 dry-run 模式按计划跑满 1 周，日志无异常再正式开启。
+逐条给我证据，4 条都 Pass 才建定时任务。`,
+   src:'本卡首版拟定 [PH]，参考「付费 API 先核价」等经验，待 Joe 校准', tags:'定时 cron routine 自动 毕业 门槛'},
+  {tab:'auto', title:'记个想法', when:'突然冒出一个点子，先记下不打断当前工作',
+   vars:[{k:'想法',ph:'照原话写就行'}],
+   body:`记个想法：{{想法}}`,
+   src:'30-工作流\\场景口令库.md「记想法」', tags:'想法 收件箱 灵感 记录'},
+  {tab:'auto', title:'抓商家名单', when:'要某城市某行业商家的电话 / 邮箱 / 网站',
+   vars:[{k:'城市',ph:'例：越南胡志明市'},{k:'行业',ph:'例：纺织服装'}],
+   body:`抓商家名单：{{城市}} 的 {{行业}}，要电话、邮箱、网站`,
+   src:'30-工作流\\中文命令速查表.md 五点七；需开代理', tags:'商家 谷歌地图 外贸 获客 scraper'},
+  {tab:'auto', title:'生产看板', when:'想看线上服务用量和闭环进度（只读，不扣钱）',
+   body:`生产看板。先按当前项目记忆核对目标主机、服务和 tools/usage_report.py 路径，未确认就报告待核；确认当前只读命令后执行，把那一屏原样报给我，再用一句话说第 2 层「在用」四项（非 Joe 商家走完一单 / 助手问句 / 指定风格任务 / 后台真归纳一次）各到哪了。`,
+   src:'30-工作流\\日常口令.md「生产看板」', tags:'看板 用量 生产 只读'},
+  {tab:'auto', title:'帮我收拾电脑', when:'桌面、下载文件夹乱了',
+   body:`帮我收拾电脑。按 E:\\AI-Memory\\vault\\30-工作流\\电脑文件夹规则.md 第四节：只读盘点桌面 / E:\\00-收件箱 / 下载文件夹 → 给我去向清单 → 我确认后才移动，删除只删我确认的项 → 输出收拾报告。`,
+   src:'30-工作流\\场景口令库.md「收拾电脑」', tags:'收拾 整理 桌面 文件'},
+  {tab:'auto', title:'路线图对表', when:'想知道现在处在变现路线图哪个阶段、下一步最该做什么',
+   body:`路线图对表。读 E:\\AI-Memory\\vault\\50-路线图\\变现路线图.md 和各活跃项目当前进度，输出：当前阶段、该阶段勾选项完成情况、距离进入下一阶段还差什么、下一步最重要的三件事（具体到项目）。修订建议等我确认后再改文档。`,
+   src:'30-工作流\\场景口令库.md「路线图对表」', tags:'路线图 变现 阶段'},
+  {tab:'auto', title:'更新工作台（原「更新话术卡」）', when:'装删了技能、口令有增减、项目状态变化，攒一批一起更新',
+   body:`更新话术卡。源文件是 E:\\AI-Memory\\vault\\30-工作流\\ai-cockpit.html（只改顶部 ENTRIES 数据区）：改完本地双击自测，再原地更新 claude.ai 上同一个工作台页面（不新建第二张），最后提交推送记忆库。`,
+   src:'30-工作流\\场景口令库.md「更新话术卡」', tags:'话术卡 更新 工作台 cockpit'},
+
+  /* ---------- 睡前部署 ---------- */
+  {tab:'night', title:'开 Worktree 检查项', when:'睡前派过夜任务之前，先建好隔离副本',
+   vars:[{k:'项目路径',ph:'例：E:\\Projects\\old-street-mart'},{k:'分支名',ph:'例：night-1219-ui'}],
+   body:`过夜任务开工前检查，逐条回我 OK / 不 OK：
+1. {{项目路径}} 下 git status 干净，当前分支已推送；
+2. 建隔离副本：git worktree add ../{{分支名}} -b {{分支名}}，之后只在这个副本里工作；
+3. 依赖已装好，测试 / 构建命令在副本里能跑通一次；
+4. 确认任务不碰生产环境、真实数据、付费 API、对外发布；
+5. 记下起点提交号，明早用来对比改动。
+全部 OK 再开始过夜工单。`,
+   src:'git worktree 隔离做法；全局第 15 条执行边界', tags:'worktree 过夜 睡前 隔离 检查'},
+  {tab:'night', title:'过夜 5 开关托管工单', when:'睡前把一件边界清楚的活交给 AI 自己干一夜',
+   vars:[{k:'任务目标',ph:'例：把背包界面三处卡顿修掉',long:true},{k:'worktree路径',ph:'例：E:\\Projects\\night-1219-ui'},{k:'分支名',ph:'例：night-1219-ui'},{k:'终点线',ph:'例：测试全绿 + 低端机帧率 ≥ 50 + 截图三张',long:true},{k:'时长上限',ph:'例：6 小时'}],
+   body:`过夜托管工单：{{任务目标}}
+
+【开关 1 免打扰授权】今晚我不在线。本工单范围内的常规操作（读写本 worktree 内文件、跑测试、本地提交）直接做，不要停下来问我；超出范围的一律不做，记进决策日记。
+【开关 2 隔离副本】只在 {{worktree路径}} 的分支 {{分支名}} 上工作；不碰主分支，不推送，不动其他项目。
+【开关 3 客观终点线】以下条件全部达到就停：{{终点线}}。每条附可复现证据（测试输出、截图、命令结果）。
+【开关 4 决策日记】在 worktree 根目录写 NIGHT-LOG.md：每个关键决定一行（时间｜做了什么｜为什么｜放弃了哪个方案），卡住和跳过的事也记。
+【开关 5 防死循环与不可逆禁区】同一个错误修 3 次不过就停下记录、换下一项；总时长上限 {{时长上限}}。禁止：删除副本以外的文件、改生产或真实数据、调用付费 API、对外发布或发消息、git push --force、改全局配置。
+明早我会说「验收昨晚的过夜任务」。`,
+   src:'过夜托管 5 开关（12-19 定版）', tags:'过夜 托管 工单 开关 睡前 night 决策日记'},
+  {tab:'night', title:'明早一句验收口令', when:'早上醒来第一句，验收过夜任务',
+   body:`验收昨晚的过夜任务。先给结论：达标 / 未达标。然后给：
+1. 终点线每一条的 Pass / Fail 和证据；
+2. NIGHT-LOG.md 里的关键决定（3～5 条）；
+3. 改了哪些文件（对比起点提交号）；
+4. 卡住或跳过的事；
+5. 需要我拍板的点。
+分支先不合并，等我看完再说。`,
+   src:'配合「过夜 5 开关托管工单」使用', tags:'验收 早上 过夜 明早'},
+
+  /* ---------- 专业词库 ---------- */
+  {tab:'terms', title:'Coyote time（土狼时间）', when:'玩家抱怨"明明按了跳还是掉下去"',
+   body:`Coyote time（土狼时间）：角色跑出平台边缘后，约 0.1 秒内仍允许起跳。小游戏里用在跑酷、平台跳跃，让玩家觉得"我按到了"，减少冤死。`,
+   src:'平台跳跃游戏手感常用术语', tags:'手感 跳跃 容错'},
+  {tab:'terms', title:'Hitstop（命中停顿）', when:'打击、碰撞、消除没有分量感',
+   body:`Hitstop（命中停顿 / 卡肉）：命中瞬间让画面或双方冻结 2～6 帧再继续。同样的动画，加了停顿打击感立刻变重；消除类大连击也能用。`,
+   src:'动作游戏打击感常用术语', tags:'打击感 手感 卡肉 停帧'},
+  {tab:'terms', title:'Impact frame（冲击帧）', when:'大招、暴击、关键消除要"炸"一下',
+   body:`Impact frame（冲击帧）：命中那一帧换成夸张姿势、闪白、粗描边或全屏特效，只出现一两帧，强调"这一下打中了"。常和命中停顿、屏幕震动一起用。`,
+   src:'动画与动作游戏常用术语', tags:'打击感 特效 闪白 手感'},
+  {tab:'terms', title:'Perceived latency（感知延迟）', when:'按钮反应"肉"、加载让人等得烦',
+   body:`Perceived latency（感知延迟）：玩家感觉到的慢，不等于真实耗时。点下去立刻给按压动画、音效、进度提示，同样的等待会显得快很多。优化前先测"多久有第一个反馈"。`,
+   src:'交互设计常用术语', tags:'延迟 反馈 卡顿 加载'},
+  {tab:'terms', title:'Optimistic UI（乐观更新）', when:'领奖励、购买、点赞要等网络返回，体验发卡',
+   body:`Optimistic UI（乐观更新）：先假设操作会成功，界面立刻变化（金币到账、点赞 +1），后台请求失败再回滚并提示。适合失败率低、可回滚的操作；扣钱类要谨慎。`,
+   src:'前端交互常用模式', tags:'网络 乐观 回滚 前端'},
+  {tab:'terms', title:'Graceful degradation（优雅降级）', when:'要覆盖千元机、地铁弱网的玩家',
+   body:`Graceful degradation（优雅降级）：低端机或弱网时自动关特效、降帧率、改用本地缓存，核心玩法照常能玩，而不是白屏或崩溃。验收时专门拿最差的机器和网络测。`,
+   src:'工程可靠性常用术语', tags:'低端机 弱网 性能 降级'},
+  {tab:'terms', title:'Progressive disclosure（渐进式披露）', when:'新手引导、设置页、商店信息太多',
+   body:`Progressive disclosure（渐进式披露）：先只露最必要的信息和按钮，进阶功能等玩家用到时才出现。本工作台的折叠卡片就是这个思路：默认只看标题和用途，点开才看全文。`,
+   src:'交互设计常用术语', tags:'引导 新手 折叠 信息架构'},
+  {tab:'terms', title:'Information scent（信息气味）', when:'玩家找不到入口、误点率高',
+   body:`Information scent（信息气味）：入口的文字和图标能让玩家提前猜到点进去是什么。气味越强，乱点和退出越少。改按钮文案前先问："只看这几个字，玩家能猜对吗？"`,
+   src:'信息觅食理论常用术语', tags:'入口 文案 导航 按钮'},
+  {tab:'terms', title:'Liveness（活性）', when:'验收关卡流程、任务链、结算是否总能走完',
+   body:`Liveness（活性）："好事终将发生"——无论玩家怎么操作，游戏最终都能推进：能通关、能结算、能退出。测试时用随机操作狂点，看会不会卡在某个状态出不来。`,
+   src:'并发与形式化验证常用术语', tags:'活性 卡死 流程 验收 测试'},
+  {tab:'terms', title:'Deadlock freedom（无死锁）', when:'验收弹窗队列、异步加载、联机匹配',
+   body:`Deadlock freedom（无死锁）：不存在"所有人都在等对方"的卡死状态。例如弹窗 A 等弹窗 B 关闭、B 又等 A 的回调，玩家只能看着转圈。死锁是活性被破坏的典型原因。`,
+   src:'并发编程常用术语', tags:'死锁 卡死 转圈 弹窗 并发'},
+  {tab:'terms', title:'Linearizability（线性一致性）', when:'排行榜、背包、防重复领奖',
+   body:`Linearizability（线性一致性）：并发操作的结果，看起来就像按某个先后顺序一个个执行的。例如两部手机同时点"领取"同一份奖励，只能成功一次，另一次必须失败。`,
+   src:'分布式系统常用术语', tags:'并发 重复领取 一致性 排行榜 背包'},
+  {tab:'terms', title:'Vacuously true（空真）', when:'测试全绿，线上却照样出 bug',
+   body:`Vacuously true（空真）：前提从没发生，断言就"永远成立"，测试全绿却什么都没测。例如测试"每次通关都发奖励"，但测试过程里从没真正通关。写断言时顺带统计前提命中次数，0 次就判失败。`,
+   src:'逻辑学与测试常用术语', tags:'空真 测试 断言 假绿'},
+
+  /* ---------- 技能与团队：技能（斜杠命令） ---------- */
+  {tab:'team', title:'技能 · /prompt-translator 需求翻译器', when:'只说得出感觉，想换成行家术语和可验收的提示词',
+   body:`/prompt-translator`, src:'~\\.claude\\skills\\prompt-translator', tags:'skill 翻译器'},
+  {tab:'team', title:'技能 · /grill-with-docs 认真聊需求', when:'想做一个功能但细节说不清，边问边记成文档',
+   body:`/grill-with-docs`, src:'~\\.claude\\skills\\grill-with-docs；只能手打', tags:'skill 需求 采访 grill'},
+  {tab:'team', title:'技能 · /reference-prototype 参考原型', when:'照参考做新界面，先样板后整站',
+   body:`/reference-prototype`, src:'~\\.claude\\skills\\reference-prototype', tags:'skill 原型 参考'},
+  {tab:'team', title:'技能 · /diagnosing-bugs 疑难排查', when:'报错、坏了、变慢，修两次没修好',
+   body:`/diagnosing-bugs`, src:'~\\.claude\\skills\\diagnosing-bugs', tags:'skill bug debug 排查'},
+  {tab:'team', title:'技能 · /impeccable 界面审查精修', when:'界面做完要审一遍或精修细节（audit / polish）',
+   body:`/impeccable audit`, src:'~\\.claude\\skills\\impeccable 4.5.2', tags:'skill 界面 审查 精修 ui'},
+  {tab:'team', title:'技能 · /nb3-pixel-character-craft 像素角色', when:'做像素风角色精灵图、走跑动作表',
+   body:`/nb3-pixel-character-craft`, src:'~\\.claude\\skills\\nb3-pixel-character-craft', tags:'skill 像素 角色 精灵图 sprite'},
+  {tab:'team', title:'技能 · /handoff 生成交接文档', when:'换电脑或隔几天再接着做，让下个会话无缝接手',
+   body:`/handoff`, src:'~\\.claude\\skills\\handoff；只能手打', tags:'skill 交接 handoff'},
+  {tab:'team', title:'技能 · /loopy 循环工作流', when:'一类活反复做，想做成有边界的可重复循环',
+   body:`/loopy`, src:'~\\.claude\\skills\\loopy', tags:'skill 循环 自动化 loop'},
+
+  /* ---------- 技能与团队：精锐智能体（一键点名） ---------- */
+  {tab:'team', title:'团队 · 游戏设计师 Game Designer', when:'定核心玩法循环、写 GDD、调数值框架',
+   body:`请调用「游戏设计师 (Game Designer)」子代理：审视当前项目的核心玩法循环，指出留存最弱的一环，给出 2～3 个改进方案和验证方法。`,
+   src:'~\\.claude\\agents\\game-designer.md', tags:'agent 玩法 gdd 策划'},
+  {tab:'team', title:'团队 · 关卡设计师 Level Designer', when:'排关卡节奏、难度曲线、遭遇设计',
+   body:`请调用「关卡设计师 (Level Designer)」子代理：检查前 10 关的难度曲线和节奏，标出劝退点，给出调整后的关卡表。`,
+   src:'~\\.claude\\agents\\level-designer.md', tags:'agent 关卡 难度 节奏'},
+  {tab:'team', title:'团队 · 技术美术 Technical Artist', when:'美术资源进引擎、特效、性能预算',
+   body:`请调用「技术美术 (Technical Artist)」子代理：审查当前美术资源的贴图尺寸、图集和特效开销，按小游戏包体与帧率预算给出优化清单。`,
+   src:'~\\.claude\\agents\\technical-artist.md', tags:'agent 美术 特效 性能 包体'},
+  {tab:'team', title:'团队 · 游戏经济设计师 Economy Designer', when:'货币产出消耗、付费点、通胀控制',
+   body:`请调用「游戏经济设计师 (Economy Designer)」子代理：梳理当前货币的产出与消耗，算出玩家第 1 / 3 / 7 天的余额曲线，指出通胀或卡点。`,
+   src:'~\\.claude\\agents\\economy-designer.md', tags:'agent 经济 数值 货币 付费'},
+  {tab:'team', title:'团队 · 微信小程序开发工程师', when:'微信小游戏 / 小程序的 API、支付、分包、审核问题',
+   body:`请调用「微信小程序开发工程师 (WeChat Mini Program Developer)」子代理：检查当前项目的分包、包体大小和微信 API 用法，列出提审前必须修的问题。`,
+   src:'~\\.claude\\agents\\engineering-wechat-mini-program-developer.md', tags:'agent 微信 小程序 小游戏 提审'},
+  {tab:'team', title:'团队 · 截图取证测试员 Evidence Collector', when:'要有截图证据的界面验收，拒绝"嘴上说好了"',
+   body:`请调用「截图取证测试员 (Evidence Collector)」子代理，对当前界面做截图级验收：窄屏和宽屏各截一张，逐项列出问题和复现步骤，没测到的范围如实标明。`,
+   src:'~\\.claude\\agents\\testing-evidence-collector.md', tags:'agent 验收 截图 测试 evidence'},
+  {tab:'team', title:'团队 · 上线把关员 Reality Checker', when:'上线 / 提审前做最后一道关，默认判"还不行"',
+   body:`请调用「上线把关员 (Reality Checker)」子代理：按上线标准审查当前版本，默认结论是 NEEDS WORK，必须拿出证据才能判通过；列出阻塞项和证据缺口。`,
+   src:'~\\.claude\\agents\\testing-reality-checker.md', tags:'agent 上线 把关 提审 reality'},
+  {tab:'team', title:'团队 · 界面上线把关评审 UI Finish-Gate', when:'界面看着像模板、没有辨识度时',
+   body:`请调用「界面上线把关评审 (UI Finish-Gate Reviewer)」子代理：对照设计约定审查当前界面，找出"换个产品也能用"的通用化设计，按严重度排出必须修的项。`,
+   src:'~\\.claude\\agents\\design-ui-finish-gate-reviewer.md', tags:'agent 界面 设计 评审 ui'},
+  {tab:'team', title:'团队 · 抖音运营策略师 Douyin Strategist', when:'游戏要在抖音做短视频获客',
+   body:`请调用「抖音运营策略师 (Douyin Strategist)」子代理：为当前小游戏策划 5 条抖音短视频选题，每条写前 3 秒钩子、画面脚本和转化引导。`,
+   src:'~\\.claude\\agents\\marketing-douyin-strategist.md', tags:'agent 抖音 短视频 增长 推广'},
+  {tab:'team', title:'团队 · 小红书运营专家 Xiaohongshu Specialist', when:'游戏要在小红书种草、做图文笔记',
+   body:`请调用「小红书运营专家 (Xiaohongshu Specialist)」子代理：为当前小游戏写 3 篇小红书笔记方案，含标题、封面构图、正文要点和话题标签。`,
+   src:'~\\.claude\\agents\\marketing-xiaohongshu-specialist.md', tags:'agent 小红书 种草 增长 推广'},
+  {tab:'team', title:'常驻模式开关', when:'嫌 AI 话太省、功能砍太狠，或想看省了多少 token',
+   body:`normal mode`,
+   src:'中文命令速查表第七节：normal mode 关压缩 / 要完整版 / /caveman-stats / /ponytail-review', tags:'模式 caveman ponytail 完整版'},
+];
+/* ===================== 数据区结束 ===================== */
+</script>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const tabName = Object.fromEntries(TABS.map(t => [t.id, t.name]));
+ENTRIES.forEach((e, i) => e.id = 'c' + i);
+
+let store = {};
+try { store = JSON.parse(localStorage.getItem('cockpit') || '{}'); } catch (_) {}
+const state = {tab: store.tab || TABS[0].id, vals: store.vals || {}, open: {}};
+const save = () => { try { localStorage.setItem('cockpit', JSON.stringify({tab: state.tab, vals: state.vals})); } catch (_) {} };
+
+/* 拼出最终纯文本：只用 body + 填空值，绝不含 when / src */
+const fill = e => e.body.replace(/\{\{(.+?)\}\}/g, (_, k) => {
+  const v = (state.vals[e.id + ':' + k] || '').trim();
+  return v || '【待填：' + k + '】';
+});
+
+/* 模糊搜索：空格分词，每个词都要命中；英文词还允许跳字（hitstp → hitstop） */
+const hay = e => (e.title + ' ' + e.when + ' ' + e.body + ' ' + (e.tags || '') + ' ' + tabName[e.tab]).toLowerCase();
+ENTRIES.forEach(e => { e.h = hay(e); e.words = e.h.split(/[^a-z0-9-]+/).filter(Boolean); });
+const subseq = (w, t) => { let i = 0; for (const c of w) if (c === t[i]) i++; return i === t.length; };
+const match = (e, toks) => toks.every(t => e.h.includes(t) || (/^[a-z0-9-]{4,}$/.test(t) && e.words.some(w => w.length <= t.length + 3 && w[0] === t[0] && subseq(w, t))));
+
+const card = (e, showTab) => {
+  const open = !!state.open[e.id];
+  const vars = e.vars ? '<div class="vars">' + e.vars.map((v, j) => {
+    const id = e.id + '-v' + j, val = esc(state.vals[e.id + ':' + v.k] || '');
+    const attrs = `id="${id}" data-c="${e.id}" data-k="${esc(v.k)}" placeholder="${esc(v.ph || '')}"`;
+    return `<label for="${id}">${esc(v.k)}${v.long ? `<textarea ${attrs}>${val}</textarea>` : `<input ${attrs} value="${val}">`}</label>`;
+  }).join('') + '</div>' : '';
+  return `<article class="card${open ? ' open' : ''}" id="${e.id}">
+  <div class="head">
+    <button class="tog" aria-expanded="${open}" aria-controls="${e.id}-b">
+      <span class="t">${showTab ? `<span class="tab">${esc(tabName[e.tab])}</span>` : ''}${esc(e.title)}${e.vars ? '<span class="tpl">填空</span>' : ''}</span>
+      <span class="w">${esc(e.when)}</span>
+    </button>
+    <button class="copy" data-c="${e.id}" aria-label="复制 ${esc(e.title)}">复制</button>
+  </div>
+  <div class="body" id="${e.id}-b"${open ? '' : ' hidden'}>${vars}<pre id="${e.id}-p">${esc(fill(e))}</pre><small class="src">出处：${esc(e.src)}</small></div>
+</article>`;
+};
+
+const render = () => {
+  const q = $('#q').value.trim().toLowerCase();
+  const toks = q.split(/\s+/).filter(Boolean);
+  const hits = toks.length ? ENTRIES.filter(e => match(e, toks)) : null;
+  $('#tabs').innerHTML = TABS.map(t => {
+    const n = (hits || ENTRIES).filter(e => e.tab === t.id).length;
+    return `<button role="tab" data-t="${t.id}" aria-selected="${!hits && t.id === state.tab}">${esc(t.name)}<i>${n}</i></button>`;
+  }).join('');
+  const rows = hits || ENTRIES.filter(e => e.tab === state.tab);
+  $('#list').innerHTML = rows.length ? rows.map(e => card(e, !!hits)).join('') : '<p class="empty">没有匹配的卡片，换个关键词试试</p>';
+  $('#count').textContent = hits ? `找到 ${hits.length} 条` : `共 ${ENTRIES.length} 条`;
+  const cur = $('#tabs [aria-selected=true]'), nav = $('#tabs');
+  if (cur) nav.scrollLeft = cur.offsetLeft - (nav.clientWidth - cur.offsetWidth) / 2;
+};
+
+const toast = msg => { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), 1400); };
+
+/* 复制：先 navigator.clipboard，失败回退 execCommand；再失败就弹出全选文本框让手动 Ctrl+C */
+const legacyCopy = text => {
+  const ta = document.createElement('textarea');
+  ta.value = text; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+  document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, text.length);
+  let ok = false; try { ok = document.execCommand('copy'); } catch (_) {}
+  ta.remove(); return ok;
+};
+const copyText = async text => {
+  try { await navigator.clipboard.writeText(text); toast('已复制'); return; } catch (_) {}
+  if (legacyCopy(text)) { toast('已复制'); return; }
+  const fb = $('#fallback'), ft = $('#fbtext');
+  ft.value = text; fb.style.display = 'block'; ft.focus(); ft.select();
+};
+
+document.addEventListener('click', ev => {
+  const tab = ev.target.closest('[data-t]');
+  if (tab) { $('#q').value = ''; state.tab = tab.dataset.t; save(); render(); scrollTo(0, 0); return; }
+  const cp = ev.target.closest('.copy');
+  if (cp) { copyText(fill(ENTRIES.find(x => x.id === cp.dataset.c))); return; }
+  const tg = ev.target.closest('.tog');
+  if (tg) {
+    const c = tg.closest('.card'), b = c.querySelector('.body'), open = b.hidden;
+    b.hidden = !open; tg.setAttribute('aria-expanded', open); c.classList.toggle('open', open);
+    state.open[c.id] = open; return;
+  }
+  if (!ev.target.closest('#fallback')) $('#fallback').style.display = 'none';
+});
+document.addEventListener('input', ev => {
+  if (ev.target.id === 'q') { render(); return; }
+  const el = ev.target; if (!el.dataset.c) return;
+  state.vals[el.dataset.c + ':' + el.dataset.k] = el.value; save();
+  $('#' + el.dataset.c + '-p').textContent = fill(ENTRIES.find(x => x.id === el.dataset.c));
+});
+document.addEventListener('keydown', ev => {
+  if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'k') { ev.preventDefault(); $('#q').focus(); $('#q').select(); }
+  else if (ev.key === 'Escape' && document.activeElement === $('#q')) { $('#q').value = ''; render(); }
+});
+addEventListener('claude:export', e => e.detail.setRows('#list', ENTRIES.map(x => ({分栏: tabName[x.tab], 标题: x.title, 何时使用: x.when, 正文: x.body, 出处: x.src}))));
+
+const boot = d => { if (d && d.vals) Object.assign(state.vals, d.vals); if (d && d.tab) state.tab = d.tab; render(); };
+window.claude?.hot?.snapshot?.(() => ({tab: state.tab, vals: state.vals}));
+window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>
