@@ -9,7 +9,6 @@
 | 项目 | 项目位置 | 记忆位置 |
 |---|---|---|
 | 奶油微缩杂货铺 | `E:\Projects\cream-mini-mart` | `20-项目记忆\游戏\奶油微缩杂货铺` |
-| 掌心捏捏盒 | `E:\Projects\xz03-squishy-box` | `20-项目记忆\游戏\掌心捏捏盒` |
 | Lorenzo | `E:\Projects\lorenzo` | `20-项目记忆\独立站\Lorenzo` |
 | 耶稣陶瓷灯独立站 | `E:\Projects\jesus-lithophane` | `20-项目记忆\独立站\耶稣陶瓷灯独立站` |
 
