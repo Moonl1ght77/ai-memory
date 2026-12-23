@@ -8,7 +8,7 @@
 
 | 项目 | 项目位置 | 记忆位置 |
 |---|---|---|
-| AI带货短剧 | 暂无目录（客户名定后建素材目录） | `20-项目记忆\AI应用\AI带货短剧` |
+| AI带货短剧 | `E:\Studio-Assets\夏丹\AI带货短剧`（公司机） | `20-项目记忆\AI应用\AI带货短剧` |
 | 千万别拆开 | `E:\Projects\xz04-dont-open-squishy` | `20-项目记忆\游戏\千万别拆开` |
 | 奶油微缩杂货铺 | `E:\Projects\cream-mini-mart` | `20-项目记忆\游戏\奶油微缩杂货铺` |
 | Lorenzo | `E:\Projects\lorenzo` | `20-项目记忆\独立站\Lorenzo` |
